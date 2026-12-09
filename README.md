@@ -4,10 +4,6 @@ Projekt zrealizowany w ramach pracy dyplomowej **„Projekt i implementacja apli
 
 System pobiera dane o bezrobociu z API Banku Danych Lokalnych GUS, zapisuje je w relacyjnej bazie PostgreSQL i udostępnia ich analizę w aplikacji webowej (Streamlit).
 
-**Autor:** Mateusz Pałgan
-**Kierunek:** Inżynieria danych, Wydział Zarządzania i Modelowania Komputerowego, Politechnika Świętokrzyska
-**Opiekun pracy:** dr inż. Michał Pajęcki
-
 ---
 
 ## Funkcjonalności
@@ -69,100 +65,6 @@ bezrobocie_app/
 W głównym folderze znajdują się też skrypty pomocnicze użyte na etapie rozpoznania API (wyszukiwanie tematów i zmiennych, sprawdzanie zakresu lat).
 
 ---
-
-## Instalacja i uruchomienie (Windows)
-
-### 1. Wymagane programy
-
-- Python 3.12 lub nowszy (przy instalacji zaznaczyć *Add python.exe to PATH*)
-- PostgreSQL 17 lub nowszy (z narzędziem pgAdmin)
-
-### 2. Środowisko Pythona
-
-W folderze projektu, w terminalu PowerShell:
-
-```
-py -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-Jeśli aktywacja zgłasza błąd *running scripts is disabled*, jednorazowo wykonać:
-
-```
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-### 3. Plik konfiguracyjny `.env`
-
-Skopiować `.env.example` jako `.env` i uzupełnić:
-
-```
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=bezrobocie
-DB_USER=postgres
-DB_PASSWORD=haslo_uzytkownika_postgres
-BDL_API_KEY=klucz_api_gus
-APP_DB_USER=uzytk_app
-APP_DB_PASSWORD=haslo_konta_aplikacji
-```
-
-Klucz API BDL można bezpłatnie uzyskać na stronie api.stat.gov.pl (bez klucza API działa z niższymi limitami zapytań).
-
-### 4. Baza danych
-
-W pgAdminie utworzyć pustą bazę o nazwie **`bezrobocie`**. Następnie wybrać **jeden** z wariantów:
-
-#### Wariant A – odtworzenie z kopii (szybki, bez pobierania danych)
-
-```
-& "C:\Program Files\PostgreSQL\19\bin\pg_restore.exe" -U postgres -d bezrobocie --no-owner --no-privileges docs\bezrobocie.dump
-```
-
-(numer wersji w ścieżce dostosować do zainstalowanego PostgreSQL), a potem wykonać krok 5.
-
-#### Wariant B – budowa od zera z pobraniem danych z API GUS
-
-1. W pgAdminie (Query Tool) uruchomić `sql/01_schema.sql`.
-2. W terminalu uruchomić import (ok. 10 minut):
-   ```
-   python -m etl.run_import
-   ```
-   Do szybkiego testu: `python -m etl.run_import --test` (tylko 3 zmienne).
-3. W pgAdminie uruchomić `sql/02_views.sql`.
-4. Wykonać krok 5.
-
-### 5. Role i uprawnienia
-
-W pgAdminie uruchomić `sql/03_roles.sql`, a następnie ustawić hasła kont (takie same jak w pliku `.env`):
-
-```sql
-ALTER ROLE uzytk_etl PASSWORD 'haslo_konta_importu';
-ALTER ROLE uzytk_app PASSWORD 'haslo_konta_aplikacji';
-```
-
-### 6. Uruchomienie aplikacji
-
-```
-streamlit run app/main.py
-```
-
-Aplikacja otworzy się w przeglądarce pod adresem http://localhost:8501.
-
----
-
-## Aktualizacja danych
-
-Gdy GUS opublikuje nowe dane, wystarczy ponownie uruchomić:
-
-```
-python -m etl.run_import
-```
-
-Import działa w trybie *upsert* – dopisuje nowe wartości i aktualizuje istniejące bez tworzenia duplikatów, a na końcu odświeża widok zmaterializowany. Przebieg każdego importu zapisywany jest w tabeli `dane.import_log`. Aplikacja przechowuje wyniki zapytań w pamięci podręcznej przez godzinę – aby od razu zobaczyć nowe dane, należy ją zrestartować lub wybrać w menu aplikacji *Clear cache*.
-
-**Uwaga:** ponowne uruchomienie `01_schema.sql` usuwa wszystkie dane z bazy.
 
 ## Obiekty bazy danych (schemat `dane`)
 
